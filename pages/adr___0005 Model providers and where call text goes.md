@@ -1,5 +1,6 @@
 - **Status:** accepted, 2026-12-15
 - ## Decision
+	- **In-house first.** The company's priority is to run everything on its own machines and servers. A local option is used whenever one exists and is good enough; an outside service only when there is none, and then as a deliberate, documented setup.
 	- Every model Likho calls sits behind one provider layer in the service that uses it. The workspace chooses the model in Admin → AI models (setting `insights.model`); the service reads the choice for every call.
 	- The default is a model on our own machine. A model that sends call text to another company (OpenAI, Anthropic, any later one) is used only when someone chooses it by name. It is never picked as a fallback: if the chosen model is not set up, the call fails with a clear message instead of using another model.
 	- Audio never goes to an outside company until the company decides that separately from text.
