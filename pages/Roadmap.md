@@ -131,7 +131,7 @@
 		- **A3 Evaluation harness (M).** One command scores a speech model (WER, CER, both layers) and a summary model (a rubric checked by a person on 20 calls) and writes the result next to the model's name; ten fixed calls run in CI. **Done when:** a prompt change that lowers the score fails the build.
 		- **A4 Usage and cost (S).** Tokens and cost per call, per model and per workspace in likho-analytics; a monthly budget with a hard stop; the token count made before sending, with the model's own tokenizer.
 	- ### B. Accuracy
-		- **B1 Speaker separation (M).** If the dialer's recordings are stereo, split the two legs and transcribe each (the agent and the customer are then known for free); otherwise add a diarization model. The summary prompt receives "Agent:" and "Customer:" lines. **Done when:** the role mix-up seen with the small model is gone on the gold set.
+		- **B1 Speaker separation (M).** Checked on 4 real calls: the recordings are mono MP3 at 8 kHz, so the two legs cannot be split by channel. Run a local diarization model (pyannote or SpeechBrain; weights downloaded once, then offline) on the normalised audio and give each line a speaker. The summary prompt receives "Agent:" and "Customer:" lines. **Done when:** the role mix-up seen with the small model is gone on the gold set.
 		- **B2 Correction layer (M).** An optional pass after Whisper where a model fixes clear mishearings using the vocabulary, stored as a new layer beside the original, off by default, switch in Admin. Tested on 3 calls (0.4% of words changed, all real fixes, about 3 cents). **Done when:** it lowers the word error rate on the gold set and the original can be shown and restored.
 		- **B3 Vocabulary loop (ongoing).** Reviewing finished calls for new spellings and product terms stays a regular round; each round is measured with `compare`; hotwords stay few (more of them made Whisper echo them in silence).
 		- **B4 Compare speech engines (M, needs a GPU for the big ones).** On the gold set: large-v3, large-v3-turbo, Indic-language models from the Hugging Face Hub (licences checked), and an audio-native cloud model (only after the company decides on audio). **Done when:** one default is chosen from numbers.
@@ -151,7 +151,7 @@
 	  | A2 | Gold set | a person, 50 calls | S | waiting |
 	  | A3 | Evaluation harness | A2 | M | next |
 	  | A4 | Usage and cost | - | S | next |
-	  | B1 | Speaker separation | the recordings' channels | M | next |
+	  | B1 | Speaker separation | a local diarization model | M | next |
 	  | B2 | Correction layer | A2 to prove it | M | tested on 3 calls |
 	  | B3 | Vocabulary loop | - | ongoing | running |
 	  | B4 | Compare speech engines | A2, a GPU, a decision on audio | M | later |
@@ -163,4 +163,5 @@
 	  | D1 | Tracing | - | S | later |
 	  | D2 | GPU path | a GPU | M | later |
 	  | D3 | Caching and limits | A4 | S | later |
+	- **Done already, locally:** a clearer instruction to the summary model to work out who is agent and who is customer (right in 2 of 3 calls with the small model, up from 1 of 3), until B1 gives real speaker labels.
 	- **Open with the company:** whether call text may go to OpenAI or Anthropic (and which campaigns), whether audio may go anywhere, a GPU machine or a cloud GPU budget, a person's time for the gold set.
