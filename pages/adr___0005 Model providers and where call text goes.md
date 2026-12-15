@@ -1,0 +1,15 @@
+- **Status:** accepted, 2026-12-15
+- ## Decision
+	- Every model Likho calls sits behind one provider layer in the service that uses it. The workspace chooses the model in Admin → AI models (setting `insights.model`); the service reads the choice for every call.
+	- The default is a model on our own machine. A model that sends call text to another company (OpenAI, Anthropic, any later one) is used only when someone chooses it by name. It is never picked as a fallback: if the chosen model is not set up, the call fails with a clear message instead of using another model.
+	- Audio never goes to an outside company until the company decides that separately from text.
+	- API keys live only in `.env.<environment>.local` files that git ignores, or in Kubernetes Secrets. They are never in a database row, a setting, the admin screen, a log or a commit.
+- ## Why
+	- The models differ in quality, speed, cost and, above all, in where the text goes. That last difference is a business and legal decision, so it must be visible and deliberate, not a side effect of which key is present.
+	- A measured example: on three real calls GPT-4o named agent and customer correctly every time and took about 9 seconds a call; the small model made one mistake; the local model took minutes. Quality may justify an outside model, but only if the company allows it.
+	- A setting read per call lets an admin switch without a restart, and the stored `model` on each result shows what made it.
+- ## Consequences
+	- likho-insights needs a read-only API key to read the workspace's settings (`LIKHO_API_KEY`). If likho-api is down, the last choice read is kept.
+	- The list of choices is fixed in likho-api (`INSIGHTS_MODELS`), so a typo cannot be saved, and the admin card shows which ones send text.
+	- Tracing tools that store prompts in a vendor's cloud (LangSmith) follow the same rule as models: off until allowed; the default tracer is self-hosted or OpenTelemetry.
+	- Related: [[AI Platform]], [[Roadmap]] phase 2.

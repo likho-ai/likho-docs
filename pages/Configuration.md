@@ -17,6 +17,9 @@
 	  | `JOB_*` | likho-api | how stuck jobs are found and tried again ([[Operations]]) |
 	  | `DEFAULT_MODEL`, `DEVICE`, `COMPUTE_TYPE`, `CPU_THREADS`, `WORKER_ENABLED` | likho-transcription | which speech model, CPU or GPU, int8 on a CPU, how many threads, whether this process takes jobs |
 	  | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | likho-insights | the language model for insights; empty = nothing is analysed and no text leaves |
+	  | `MODEL_PROVIDER`, `LOCAL_MODEL_URL`, `LOCAL_MODEL` | likho-insights | which model is the default: empty picks Anthropic if its key is set, else the local model; `openai` only by name |
+	  | `OPENAI_API_KEY`, `OPENAI_MODEL` | likho-insights | the OpenAI key (in `.env.<env>.local` only); used only when chosen in Admin → AI models or by `MODEL_PROVIDER=openai` |
+	  | `LIKHO_API_URL`, `LIKHO_API_KEY` | likho-insights | lets the service read the workspace's model choice (setting `insights.model`) from likho-api for every call; without a key the choice is not read and `MODEL_PROVIDER` decides; see [[adr___0005 Model providers and where call text goes]] |
 	  | `QA_FORM_FILE` | likho-insights | the auditor's form, its checks and their points: `config/qa.example.json` ships with the repository; the company's own form goes in `config/qa.local.json` |
 	  | `TIMEZONE`, `RETENTION_DAYS` | likho-analytics | where a day begins in the numbers; how long events are kept |
 	  | `AMEYO_*`, `DIALER_DATABASE_URL`, `queries/*.local.sql` | likho-connector-ameyo | the dialer's API for the audio, its reporting database for the details |

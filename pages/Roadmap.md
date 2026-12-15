@@ -123,3 +123,44 @@
 	  | 11 | Scale and operations | a cluster with a domain | M - built; needs a cluster to prove |
 	  | 12 | Platform hygiene | the licence, branch rules | S - built; licence and visibility wait |
 	- Steps 1, 2 and 3 can start now and in that order; 4 starts the day the credentials arrive; 5 and 6 fit between; 7 waits for one decision; 8 onwards follow.
+- ## 6. Phase 2 - The AI platform (started 15 December 2026)
+	- The plan and the reasons are in [[AI Platform]]; the decision on where call text goes is [[adr___0005 Model providers and where call text goes]]. Each step is done the same way as above, and none ships without a better number on the gold set.
+	- ### A. Foundation
+		- **A1 Model choice in Admin (S) - built 15 December 2026.** Setting `insights.model` in likho-api, read per call by likho-insights, an "AI models" card in the admin app. Local, OpenAI GPT-4o / GPT-4o mini and Anthropic Claude behind one layer; a model that is not set up is an error, never a swap. **Open:** the web-sdk release that carries the setting, then the admin app's dependency bump.
+		- **A2 A real gold set (S, needs a person).** 50 calls across the campaigns, corrected line by line in the transcript screen and added with "Add to gold set". Without it no accuracy number means anything. **Done when:** the Speech models card shows word error rates.
+		- **A3 Evaluation harness (M).** One command scores a speech model (WER, CER, both layers) and a summary model (a rubric checked by a person on 20 calls) and writes the result next to the model's name; ten fixed calls run in CI. **Done when:** a prompt change that lowers the score fails the build.
+		- **A4 Usage and cost (S).** Tokens and cost per call, per model and per workspace in likho-analytics; a monthly budget with a hard stop; the token count made before sending, with the model's own tokenizer.
+	- ### B. Accuracy
+		- **B1 Speaker separation (M).** If the dialer's recordings are stereo, split the two legs and transcribe each (the agent and the customer are then known for free); otherwise add a diarization model. The summary prompt receives "Agent:" and "Customer:" lines. **Done when:** the role mix-up seen with the small model is gone on the gold set.
+		- **B2 Correction layer (M).** An optional pass after Whisper where a model fixes clear mishearings using the vocabulary, stored as a new layer beside the original, off by default, switch in Admin. Tested on 3 calls (0.4% of words changed, all real fixes, about 3 cents). **Done when:** it lowers the word error rate on the gold set and the original can be shown and restored.
+		- **B3 Vocabulary loop (ongoing).** Reviewing finished calls for new spellings and product terms stays a regular round; each round is measured with `compare`; hotwords stay few (more of them made Whisper echo them in silence).
+		- **B4 Compare speech engines (M, needs a GPU for the big ones).** On the gold set: large-v3, large-v3-turbo, Indic-language models from the Hugging Face Hub (licences checked), and an audio-native cloud model (only after the company decides on audio). **Done when:** one default is chosen from numbers.
+		- **B5 Fine-tune (L, needs a GPU and A2).** LoRA fine-tune of the best open model on the corrections we hold, with `transformers`, `datasets`, `peft` and `evaluate`; the weights go to the private model store and into the registry; the default changes only if the gold set says so.
+	- ### C. Understanding
+		- **C1 Structured outputs (S).** The model's answer checked against a typed schema (pydantic) with one retry that shows the error; the form of questions per campaign.
+		- **C2 Review flow with LangGraph (M).** transcript → analyse → self-check → "doubtful" calls go to a person's queue in the admin app; every step logged. Used only because the flow has branches and a human in it.
+		- **C3 Meaning search (M).** A multilingual embedding model, stored with Meilisearch hybrid search or pgvector; "customers unhappy about price"; similar calls; "ask your calls" with the lines quoted as evidence.
+		- **C4 Voice cues (L, needs the company's yes on audio).** A test of audio-native models for tone and hesitation, compared with the text-only mood on the gold set.
+	- ### D. Operate and scale
+		- **D1 Tracing (S).** Model calls traced with OpenTelemetry (already exported) and a self-hosted Langfuse in the obs profile; LangSmith only if the company agrees and the text is masked.
+		- **D2 GPU path (M, needs a GPU).** The `-cuda` worker proven, batched decoding, a vLLM server for a local LLM; the same choice setting selects it.
+		- **D3 Caching and limits (S).** Results cached by transcript version, model and prompt version; a rate limit per workspace; retries with back-off.
+	- | # | Step | Needs | Size | State |
+	  | --- | --- | --- | --- | --- |
+	  | A1 | Model choice in Admin | - | S | built |
+	  | A2 | Gold set | a person, 50 calls | S | waiting |
+	  | A3 | Evaluation harness | A2 | M | next |
+	  | A4 | Usage and cost | - | S | next |
+	  | B1 | Speaker separation | the recordings' channels | M | next |
+	  | B2 | Correction layer | A2 to prove it | M | tested on 3 calls |
+	  | B3 | Vocabulary loop | - | ongoing | running |
+	  | B4 | Compare speech engines | A2, a GPU, a decision on audio | M | later |
+	  | B5 | Fine-tune | A2, a GPU | L | later |
+	  | C1 | Structured outputs | - | S | later |
+	  | C2 | Review flow (LangGraph) | A3 | M | later |
+	  | C3 | Meaning search | - | M | later |
+	  | C4 | Voice cues | the company's yes on audio | L | later |
+	  | D1 | Tracing | - | S | later |
+	  | D2 | GPU path | a GPU | M | later |
+	  | D3 | Caching and limits | A4 | S | later |
+	- **Open with the company:** whether call text may go to OpenAI or Anthropic (and which campaigns), whether audio may go anywhere, a GPU machine or a cloud GPU budget, a person's time for the gold set.
